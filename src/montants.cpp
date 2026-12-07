@@ -1,35 +1,66 @@
 // montants.cpp -- EXERCICE 1 : A COMPLETER (lire montants.hpp, qui contient les specifications)
 #include "montants.hpp"
+#include <stdexcept> // std::invalid_argument
 
-#include <limits>   // std::numeric_limits<std::int64_t>::max() donne le plus grand int64_t
+#include <limits> // std::numeric_limits<std::int64_t>::max() donne le plus grand int64_t
 
-bool montantLigne(std::int64_t quantite, std::int64_t personnes, Montant prixUnitaire,
-                  Montant& resultat, std::string& erreur)
+bool montantLigne(std::int64_t quantite, std::int64_t personnes, Montant prixUnitaire, Montant &resultat, std::string &erreur)
 {
-    // TODO : controler dans l'ordre indique, detecter le depassement AVANT de multiplier
-    //        (a * b tient dans un int64_t  <=>  a <= MAX / b, pour a, b > 0), puis calculer.
-    (void)quantite; (void)personnes; (void)prixUnitaire; (void)resultat;
-    erreur = "A FAIRE";
-    return false;
+    if (quantite <= 0)
+    {
+        erreur = "quantite invalide";
+        return false;
+    }
+    if (personnes <= 0)
+    {
+        erreur = "nombre de personnes invalide";
+        return false;
+    }
+    if (prixUnitaire <= 0)
+    {
+        erreur = "prix unitaire invalide";
+        return false;
+    }
+    const Montant maximum = std::numeric_limits<Montant>::max();
+    if (quantite > maximum / personnes)
+    {
+        erreur = "depassement de capacite";
+        return false;
+    }
+
+    const Montant quantiteTotale = quantite * personnes;
+    if (quantiteTotale > maximum / prixUnitaire)
+    {
+        erreur = "depassement de capacite";
+        return false;
+    }
+
+    resultat = quantiteTotale * prixUnitaire;
+    return true;
 }
 
 Montant appliquerTaux(Montant base, std::int64_t tauxCentiemes)
 {
-    // TODO : base x taux / 10000, arrondi half-up, en entiers (aucun double !).
-    (void)base; (void)tauxCentiemes;
-    return 0;
+    if (base < 0 || base > 1000000000000)
+    {
+        throw std::invalid_argument("base invalide");
+    }
+    if (tauxCentiemes < 0 || tauxCentiemes > 10000)
+    {
+        throw std::invalid_argument("taux invalide");
+    }
+
+    const Montant produit = base * tauxCentiemes;
+    const Montant quotient = produit / 10000;
+    const Montant reste = produit % 10000;
+    return quotient + (reste >= 5000 ? 1 : 0);
 }
 
 Montant montantRemise(Montant htBrut, std::int64_t remiseCentiemes)
 {
-    // TODO : reutiliser appliquerTaux.
-    (void)htBrut; (void)remiseCentiemes;
-    return 0;
+    return appliquerTaux(htBrut, remiseCentiemes);
 }
-
 Montant montantTVA(Montant htNet, bool exonere)
 {
-    // TODO : 0 si exonere, sinon appliquerTaux avec TAUX_TVA_CENTIEMES.
-    (void)htNet; (void)exonere;
-    return 0;
+    return exonere ? 0 : appliquerTaux(htNet, TAUX_TVA_CENTIEMES);
 }
